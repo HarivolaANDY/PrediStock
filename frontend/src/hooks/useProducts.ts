@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { API_BASE_URL, getAuthHeaders } from '@/config/api.config'
 import API from "@/services/axios";
 
@@ -58,7 +58,7 @@ export function useProducts(page: number = 1) {
   const [nextPage, setNextPage] = useState<string | null>(null)
   const [previousPage, setPreviousPage] = useState<string | null>(null)
 
-  async function fetchProducts() {
+  const fetchProducts = useCallback(async () => {
     try {
       const headers = getAuthHeaders();
       
@@ -107,7 +107,7 @@ export function useProducts(page: number = 1) {
     } finally {
       setLoading(false)
     }
-  }
+  }, [page])
 
   useEffect(() => {
     fetchProducts()
