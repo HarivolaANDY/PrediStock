@@ -3,7 +3,7 @@ from datetime import date
 from django.conf import settings
 
 from django.db import transaction
-from django.db.models import Sum, F, Q
+from django.db.models import Sum, F, Q, Count, Max
 from django.http import FileResponse
 from django_filters.rest_framework import DjangoFilterBackend
 from reportlab.lib import colors
@@ -300,7 +300,11 @@ class ProduitDvViewSet(GenericCRUDViewSet):
     serializer_class = ProduitDvSerializer
 
     def get_queryset(self):
-        return ProduitDv.objects.select_related('product').all()
+        return ProduitDv.objects.select_related('product').annotate(
+            inbound_count=Count('mouvementstock', filter=Q(mouvementstock__movement_type='IN')),
+            outbound_count=Count('mouvementstock', filter=Q(mouvementstock__movement_type='OUT')),
+            last_mvt_date=Max('mouvementstock__timestamp')
+        ).all()
 
     # Dans _generer_pdf_mouvement — sauvegardez le PDF et retournez l'URL
     def _generer_pdf_mouvement(self, mouvements, type_mouvement, request):
