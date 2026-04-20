@@ -319,46 +319,65 @@ export default function Stock() {
                     </Button>
                   </div>
 
-                  <div className="rounded-md border">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Produit</TableHead>
-                          <TableHead>Capacité</TableHead>
-                          <TableHead>Quantité</TableHead>
-                          <TableHead>Date</TableHead>
-                          <TableHead>Produit parent</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {isLoadingPDVs ? (
-                        <TableRow>
-                          <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                            Chargement des produits...
-                          </TableCell>
-                        </TableRow>
-                      ) : filteredPDVs.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                            Aucun produit disponible
-                          </TableCell>
-                        </TableRow>
-                      ) : (
-                        filteredPDVs.map((produit: any) => (
-                            <TableRow key={produit.id} className="cursor-pointer hover:bg-muted/50 transition-colors">
-                              <TableCell>
-                                <p className="font-medium">{produit.designation}</p>
-                              </TableCell>
-                              <TableCell>{produit.quantite} {produit.infos?.unite_mesure || ""}</TableCell>
-                              <TableCell>{produit.nombre ?? "—"}</TableCell>
-                              <TableCell>{formatCustomDate(produit.date_creation)}</TableCell>
-                              <TableCell>{produit.infos?.name || "—"}</TableCell>
-                            </TableRow>
-                          ))
-                        )}
-                      </TableBody>
-                    </Table>
-                  </div>
+                    <div className="rounded-md border">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Produits (Nom/SKU)</TableHead>
+                            <TableHead>Capacité</TableHead>
+                            <TableHead>Nb Entrées</TableHead>
+                            <TableHead>Nb Sorties</TableHead>
+                            <TableHead>Dernier Mouvement</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {isLoadingPDVs ? (
+                          <TableRow>
+                            <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                              Chargement des produits...
+                            </TableCell>
+                          </TableRow>
+                        ) : filteredPDVs.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                              Aucun produit disponible
+                            </TableCell>
+                          </TableRow>
+                        ) : (
+                          filteredPDVs.map((produit) => (
+                              <TableRow key={produit.id} className="cursor-pointer hover:bg-muted/50 transition-colors">
+                                <TableCell>
+                                  <div className="flex flex-col">
+                                    <span className="font-medium text-blue-600">{produit.designation}</span>
+                                    <span className="text-xs text-muted-foreground">SKU: {produit.infos?.sku || "—"}</span>
+                                  </div>
+                                </TableCell>
+                                <TableCell>
+                                  <span className="font-medium">{produit.quantite}</span>
+                                  <span className="ml-1 text-xs text-muted-foreground">{produit.infos?.unite_mesure || ""}</span>
+                                </TableCell>
+                                <TableCell>
+                                  <Badge variant="success" className="bg-green-100 text-green-700 hover:bg-green-100">
+                                    {produit.inbound_count || 0}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell>
+                                  <Badge variant="destructive" className="bg-red-100 text-red-700 hover:bg-red-100">
+                                    {produit.outbound_count || 0}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell>
+                                  <div className="flex items-center gap-2 text-sm">
+                                    <Clock className="h-3 w-3 text-muted-foreground" />
+                                    {produit.last_mvt_date ? formatCustomDate(produit.last_mvt_date) : "Aucun"}
+                                  </div>
+                                </TableCell>
+                              </TableRow>
+                            ))
+                          )}
+                        </TableBody>
+                      </Table>
+                    </div>
 
                   <div className="flex items-center justify-between mt-4">
                     <p className="text-sm text-muted-foreground">
