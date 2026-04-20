@@ -93,16 +93,19 @@ class ProductImageSerializer(serializers.ModelSerializer):
 class InfoProduitMereSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
-        fields = ['id', 'name', 'category', 'unite_mesure']
+        fields = ['id', 'name', 'sku', 'category', 'unite_mesure']
 
 
 class ProduitDvSerializer(serializers.ModelSerializer):
     infos = InfoProduitMereSerializer(source='product', read_only=True)
+    inbound_count = serializers.IntegerField(read_only=True)
+    outbound_count = serializers.IntegerField(read_only=True)
+    last_mvt_date = serializers.DateTimeField(read_only=True)
 
     class Meta:
         model = ProduitDv
         fields = '__all__'
-        read_only_fields = ('id', 'date_creation')
+        read_only_fields = ('id', 'date_creation', 'inbound_count', 'outbound_count', 'last_mvt_date')
         extra_kwargs = {
             'product': {'required': True}
         }
