@@ -68,9 +68,9 @@ export default function Stock() {
     }, 0)
   }, [products])
 
-  // Articles en stock bas (entre seuil critique et seuil normal)
+  // Articles en stock bas (tout ce qui est en dessous ou égal au seuil et non nul)
   const articlesStockBas = useMemo(() =>
-    products.filter(p => p.current_stock > 0 && p.current_stock <= ((p.stock_threshold * 15) / 100)),
+    products.filter(p => p.current_stock > 0 && p.current_stock <= p.stock_threshold),
     [products]
   )
 
@@ -219,7 +219,17 @@ export default function Stock() {
     fetchStockMouvements()
     getListePDV()
     fetchSeuilHistorique()
-  }, [])
+
+    // Système de mise à jour en temps réel (polling toutes les 10 secondes)
+    const intervalId = setInterval(() => {
+      refetch()
+      fetchStockMouvements()
+      getListePDV()
+      fetchSeuilHistorique()
+    }, 10000)
+
+    return () => clearInterval(intervalId)
+  }, [refetch])
 
   // Filtre PDVs par searchTerm
   const filteredPDVs = useMemo(() =>
