@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react"
 import { useSettings } from "@/hooks/useSettings"
-import { Settings as SettingsIcon, Database, Shield, Globe } from "lucide-react"
+import { Sun, Moon } from "lucide-react"
+import { toast } from "sonner"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -19,14 +20,6 @@ export default function Settings() {
 
   const [systemName, setSystemName] = useState("")
   const [companyName, setCompanyName] = useState("")
-  const [themeColor, setThemeColor] = useState(settings.themeColor || "blue")
-
-
-  // ✅ Thème couleur
-  useEffect(() => {
-    // Sauvegarder dans les settings (le hook useSettings s'occupe d'appliquer la classe au body)
-    updateSettings({ themeColor: themeColor });
-  }, [themeColor, updateSettings])
 
 
 
@@ -147,13 +140,34 @@ export default function Settings() {
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="space-y-2">
+                  <Label>Mode d'affichage</Label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Button
+                      type="button"
+                      variant={!settings.darkMode ? "default" : "outline"}
+                      className="justify-start gap-2"
+                      onClick={() => updateSettings({ darkMode: false })}
+                    >
+                      <Sun className="h-4 w-4" />
+                      Clair (Doux)
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={settings.darkMode ? "default" : "outline"}
+                      className="justify-start gap-2"
+                      onClick={() => updateSettings({ darkMode: true })}
+                    >
+                      <Moon className="h-4 w-4" />
+                      Sombre (Premium)
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
                   <Label htmlFor="theme-color">Couleur du thème</Label>
                   <Select
-                    value={themeColor}
-                    onValueChange={(value) => {
-                      setThemeColor(value)
-                      updateSettings({ themeColor: value })
-                    }}
+                    value={settings.themeColor || "blue"}
+                    onValueChange={(value) => updateSettings({ themeColor: value })}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -169,7 +183,10 @@ export default function Settings() {
 
                 <div className="space-y-2">
                   <Label htmlFor="date-format">Format de date</Label>
-                  <Select defaultValue="mdy">
+                  <Select
+                    value={settings.dateFormat || "mdy"}
+                    onValueChange={(value) => updateSettings({ dateFormat: value })}
+                  >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -182,7 +199,11 @@ export default function Settings() {
                 </div>
 
 
-                <Button className="w-full text-white bg-bouton hover:bg-bouton-hover" variant="outline">
+                <Button
+                  className="w-full text-white bg-bouton hover:bg-bouton-hover"
+                  variant="outline"
+                  onClick={() => toast.success("Paramètres d'apparence enregistrés")}
+                >
                   Enregistrer les paramètres d'apparence
                 </Button>
               </CardContent>

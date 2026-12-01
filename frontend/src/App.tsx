@@ -7,7 +7,7 @@ import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { Layout } from "@/components/Layout";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { SupplierProvider } from "@/contexts/SupplierContext";
-import { useSettings } from "@/hooks/useSettings";
+import { SettingsProvider } from "@/hooks/useSettings";
 
 // Pages chargées immédiatement (page de login first paint rapide)
 import Login from "@/pages/Login";
@@ -49,8 +49,6 @@ const PageLoading = () => (
 const AppContent = () => {
   const location = useLocation();
   const showChatbot = !["/", "/login", "/register"].includes(location.pathname);
-
-  useSettings();
 
   return (
     <>
@@ -95,11 +93,13 @@ const App = () => {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <BrowserRouter>
-          <AuthProvider>
-            <SupplierProvider>
-              <AppContent />
-            </SupplierProvider>
-          </AuthProvider>
+          <SettingsProvider>
+            <AuthProvider>
+              <SupplierProvider>
+                <AppContent />
+              </SupplierProvider>
+            </AuthProvider>
+          </SettingsProvider>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>

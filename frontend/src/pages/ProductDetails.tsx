@@ -302,7 +302,26 @@ export default function ProductDetails() {
     }
   }, [id])
 
-  useEffect(() => { fetchProductImages() }, [fetchProductImages])
+  useEffect(() => {
+    let active = true
+    if (!id) return
+    API.get(`catalogue/products/${id}/`)
+      .then((response) => {
+        if (!active) return
+        const data: Product = response.data?.data || response.data
+        setCurrentProduct(data)
+        const imgs: string[] = []
+        if (data.product_img) imgs.push(data.product_img)
+        if (Array.isArray(data.extra_images)) {
+          data.extra_images.forEach((url: string) => {
+            if (url && !imgs.includes(url)) imgs.push(url)
+          })
+        }
+        setAllImages(imgs)
+      })
+      .catch((e) => console.error("Erreur chargement images:", e))
+    return () => { active = false }
+  }, [id])
 
   // ── PDV ───────────────────────────────────────────────────────────────────
   const fetch_liste_PDV = useCallback(async () => {
@@ -315,7 +334,16 @@ export default function ProductDetails() {
     }
   }, [id])
 
-  useEffect(() => { fetch_liste_PDV() }, [fetch_liste_PDV])
+  useEffect(() => {
+    let active = true
+    if (!id) return
+    API.get(`catalogue/produits-dv/par_produit/?product=${id}`)
+      .then((response) => {
+        if (active) setListePDV(response.data.data)
+      })
+      .catch((error) => console.error("Erreur PDV:", error))
+    return () => { active = false }
+  }, [id])
 
   const setPDV = async () => {
     const pdvData: PDVData & { stock_initial?: number } = { 
@@ -380,9 +408,9 @@ export default function ProductDetails() {
   const product: Product = productRaw
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/20 to-indigo-50/30">
+    <div className="min-h-screen bg-background">
       {/* Breadcrumb */}
-      <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200/50 sticky top-0 z-10">
+      <div className="bg-card/85 backdrop-blur-sm border-b border-border sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm text-gray-600">
             <span className="hover:text-blue-600 cursor-pointer" onClick={() => window.history.back()}>Produits</span>
