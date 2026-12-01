@@ -16,24 +16,25 @@ export default function Profile() {
   const { user, updateProfile: updateProfileContext } = useAuth()
   const [isEditing, setIsEditing] = useState(false)
   const [userInfo, setUserInfo] = useState<User>(user || JSON.parse(localStorage.getItem('user') || '{}'))
+  const [prevUser, setPrevUser] = useState(user)
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
+  const [customAvatarPreview, setCustomAvatarPreview] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const baseUrl = "http://localhost:8000";
 
-  useEffect(() => {
+  if (user !== prevUser) {
+    setPrevUser(user)
     if (user) {
-      setUserInfo(user);
+      setUserInfo(user)
     }
-  }, [user]);
+  }
 
-  useEffect(() => {
-    if (userInfo.avatar) {
-      const url = userInfo.avatar.startsWith('http') ? userInfo.avatar : `${baseUrl}${userInfo.avatar}`;
-      setAvatarPreview(url);
-    }
-  }, [userInfo.avatar]);
+  const avatarPreview = customAvatarPreview ?? (
+    userInfo.avatar
+      ? (userInfo.avatar.startsWith('http') ? userInfo.avatar : `${baseUrl}${userInfo.avatar}`)
+      : null
+  )
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -41,7 +42,7 @@ export default function Profile() {
       setAvatarFile(file)
       const reader = new FileReader()
       reader.onloadend = () => {
-        setAvatarPreview(reader.result as string)
+        setCustomAvatarPreview(reader.result as string)
       }
       reader.readAsDataURL(file)
     }
@@ -99,12 +100,7 @@ export default function Profile() {
     setIsEditing(false)
     if (user) setUserInfo(user)
     setAvatarFile(null)
-    if (userInfo.avatar) {
-        const url = userInfo.avatar.startsWith('http') ? userInfo.avatar : `${baseUrl}${userInfo.avatar}`;
-        setAvatarPreview(url);
-    } else {
-        setAvatarPreview(null);
-    }
+    setCustomAvatarPreview(null)
   }
 
   return (

@@ -48,7 +48,7 @@ export async function parseAxiosBlobResponse(
 		contentType.includes('application/octet-stream') ||
 		/attachment/i.test(contentDisp)
 	) {
-		let filename = 'download';
+		let filename: string;
 		const match = /filename\*=UTF-8''(.+)$/.exec(contentDisp) || /filename="?([^"]+)"?/.exec(contentDisp);
 		if (match && match[1]) {
 			filename = decodeURIComponent(match[1]);

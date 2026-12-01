@@ -140,11 +140,6 @@ export default function Stock() {
     setCurrentPage(Math.max(1, Math.min(page, totalPages)))
   }, [totalPages])
 
-  // Reset page quand les données ou la recherche changent
-  useEffect(() => {
-    setCurrentPage(1)
-  }, [alertItems.length])
-
   const getVisiblePages = () => {
     if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1)
     const half = 2
@@ -234,53 +229,6 @@ export default function Stock() {
     finally { setIsloadingexport(false) }
   }
 
-  const exportProductsCSV = () => {
-    try {
-      if (filteredPDVs.length === 0) {
-        toast({ variant: "destructive", title: "Erreur", description: "Aucune donnée à exporter" }); return
-      }
-      const headers = ["Produit", "Quantité", "Date", "Produit parent"]
-      const dataToExport = filteredPDVs.map(p => ({
-        designation: p.designation || "",
-        quantite: p.nombre ?? "0",
-        date: formatCustomDate(p.date_creation),
-        parent: p.infos?.name || "—"
-      }))
-      const now = new Date()
-      const filename = `products_stock_${String(now.getDate()).padStart(2,'0')}${String(now.getMonth()+1).padStart(2,'0')}${now.getFullYear()}.csv`
-      exportToCSV(dataToExport, filename, headers, ["designation", "quantite", "date", "parent"])
-    } catch (error) {
-      toast({ variant: "destructive", title: "Erreur d'exportation", description: "Erreur lors de l'exportation CSV." })
-    }
-  }
-
-  const exportMovementsCSV = () => {
-    try {
-      if (filteredMovements.length === 0) {
-        toast({ variant: "destructive", title: "Erreur", description: "Aucune donnée à exporter." }); return
-      }
-      const headers = ["Date", "Produit", "Type", "Quantité", "Référence", "Raison", "Auteur"]
-      const dataToExport = filteredMovements.map(m => {
-        const date = new Date(m.timestamp)
-        const author = m.utilisateur_nom ? `${m.utilisateur_nom.first_name} ${m.utilisateur_nom.last_name}`.trim() : "—"
-        return {
-          date: `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`,
-          produit: resolveProductName(m, PDVs),
-          type: formatMvtType(m.movement_type),
-          quantite: `${m.movement_type === "OUT" || m.movement_type === "SCRAP" ? "-" : "+"}${m.quantity}`,
-          reference: m.referrence || m.reference || "—",
-          raison: m.reason || "—",
-          auteur: author
-        }
-      })
-      const now = new Date()
-      const filename = `mouvement_stock_${String(now.getDate()).padStart(2,'0')}${String(now.getMonth()+1).padStart(2,'0')}${now.getFullYear()}.csv`
-      exportToCSV(dataToExport, filename, headers, ["date", "produit", "type", "quantite", "reference", "raison", "auteur"], ';')
-    } catch (error) {
-      toast({ variant: "destructive", title: "Erreur d'exportation", description: "Erreur lors de l'exportation CSV." })
-    }
-  }
-
   // ── Appels API ─────────────────────────────────────────────────────────────
   const fetchCategories = async () => {
     try {
@@ -297,53 +245,46 @@ export default function Stock() {
     } catch (e) { console.error('Erreur stats:', e) }
   }
 
-  const getListePDV = async () => {
+  const getListePDV = useCallback(async () => {
     setIsLoadingPDVs(true)
     try {
-      // Récupérer les ProduitDv (variantes)
       const resDV = await API.get('catalogue/produits-dv/')
-      const dvs = resDV.data?.data || resDV.data?.results || resDV.data || []
-      
-      // Récupérer les produits parents sans variantes
+      const dvsRaw = resDV.data?.data || resDV.data?.results || resDV.data || []
+      const dvs: Array<PDV & { product_id?: number }> = Array.isArray(dvsRaw) ? dvsRaw : []
+
       const resProducts = await API.get('catalogue/products/?page_size=1000')
-      const allProducts = resProducts.data?.data?.results || resProducts.data?.results || resProducts.data?.data || resProducts.data || []
-      
-      // Extraire les IDs des produits parents qui ont des variantes
+      const allProductsRaw = resProducts.data?.data?.results || resProducts.data?.results || resProducts.data?.data || resProducts.data || []
+      const allProducts: Product[] = Array.isArray(allProductsRaw) ? allProductsRaw : []
+
       const productsWithDV = new Set(
-        (Array.isArray(dvs) ? dvs : []).map((dv: any) => dv.product || dv.product_id)
+        dvs.map((dv) => dv.product ?? dv.product_id)
       )
-      
-      // Ajouter les produits parents sans variantes
-      const productsWithoutDV = (Array.isArray(allProducts) ? allProducts : []).filter(
-        (p: any) => !productsWithDV.has(p.id)
+
+      const productsWithoutDV = allProducts.filter(
+        (p) => !productsWithDV.has(p.id)
       )
-      
-      // Transformer les produits parents pour qu'ils aient le même format que les PDVs
-      const formattedProducts = productsWithoutDV.map((p: any) => ({
+
+      const formattedProducts: PDV[] = productsWithoutDV.map((p) => ({
         id: p.id,
-        product: p.id,  // Pour la compatibilité avec filteredPDVs
+        product: p.id,
         designation: p.name,
         nombre: p.current_stock,
+        date_creation: p.created_at || "",
         infos: {
+          id: p.id,
           name: p.name,
-          category: p.category,
-          unite_mesure: p.unite_mesure,
+          category: p.category ?? null,
+          unite_mesure: p.unite_mesure || "",
         }
       }))
-      
-      // Combiner les deux listes
-      const combined = [
-        ...(Array.isArray(dvs) ? dvs : []),
-        ...formattedProducts
-      ]
-      
-      setPDVs(combined)
+
+      setPDVs([...dvs, ...formattedProducts])
     } catch (e) { 
       console.error('Erreur getListePDV:', e)
       setPDVs([]) 
     }
     finally { setIsLoadingPDVs(false) }
-  }
+  }, [])
 
   const fetchSeuilHistorique = async () => {
     try {
@@ -401,18 +342,30 @@ export default function Stock() {
   }
 
   useEffect(() => {
-    fetchCategories(); fetchStats(); fetchStockMouvements()
-    getListePDV(); fetchSeuilHistorique(); fetchCategoryChart(); fetchAlertProducts()
-  }, [])
+    let active = true
+    const init = async () => {
+      await Promise.resolve()
+      if (!active) return
+      fetchCategories()
+      fetchStats()
+      fetchStockMouvements()
+      getListePDV()
+      fetchSeuilHistorique()
+      fetchCategoryChart()
+      fetchAlertProducts()
+    }
+    init()
+    return () => { active = false }
+  }, [getListePDV])
 
   // Produits ayant au moins un mouvement enregistré
   const filteredPDVs = useMemo(() => {
     const movedProductIds = new Set(Object.keys(mouvementsByProduct).map(Number))
+    const term = searchTerm.toLowerCase()
     return PDVs.filter(p => {
-      const produitId: number | null = (p as any).product ?? (p as any).id ?? null
+      const produitId: number | null = p.product ?? p.id ?? null
       const hasMovement = produitId !== null && movedProductIds.has(produitId)
       if (!hasMovement) return false
-      const term = searchTerm.toLowerCase()
       return (
         (p.designation || '').toLowerCase().includes(term) ||
         (p.infos?.name || '').toLowerCase().includes(term)
@@ -420,16 +373,62 @@ export default function Stock() {
     })
   }, [PDVs, mouvementsByProduct, searchTerm])
 
-  const filteredMovements = useMemo(() =>
-    stockMouvements.filter(m => {
+  const filteredMovements = useMemo(() => {
+    const search = mouvementSearchTerm.toLowerCase()
+    return stockMouvements.filter(m => {
       const productName = resolveProductName(m, PDVs).toLowerCase()
-      const search = mouvementSearchTerm.toLowerCase()
       const ref = (m.reference || '').toString().toLowerCase()
       const reason = (m.reason || '').toLowerCase()
       return productName.includes(search) || ref.includes(search) || reason.includes(search)
-    }),
-    [stockMouvements, mouvementSearchTerm, PDVs]
-  )
+    })
+  }, [stockMouvements, mouvementSearchTerm, PDVs])
+
+  const exportProductsCSV = () => {
+    try {
+      if (filteredPDVs.length === 0) {
+        toast({ variant: "destructive", title: "Erreur", description: "Aucune donnée à exporter" }); return
+      }
+      const headers = ["Produit", "Quantité", "Date", "Produit parent"]
+      const dataToExport = filteredPDVs.map(p => ({
+        designation: p.designation || "",
+        quantite: p.nombre ?? "0",
+        date: formatCustomDate(p.date_creation),
+        parent: p.infos?.name || "—"
+      }))
+      const now = new Date()
+      const filename = `products_stock_${String(now.getDate()).padStart(2,'0')}${String(now.getMonth()+1).padStart(2,'0')}${now.getFullYear()}.csv`
+      exportToCSV(dataToExport, filename, headers, ["designation", "quantite", "date", "parent"])
+    } catch {
+      toast({ variant: "destructive", title: "Erreur d'exportation", description: "Erreur lors de l'exportation CSV." })
+    }
+  }
+
+  const exportMovementsCSV = () => {
+    try {
+      if (filteredMovements.length === 0) {
+        toast({ variant: "destructive", title: "Erreur", description: "Aucune donnée à exporter." }); return
+      }
+      const headers = ["Date", "Produit", "Type", "Quantité", "Référence", "Raison", "Auteur"]
+      const dataToExport = filteredMovements.map(m => {
+        const date = new Date(m.timestamp)
+        const author = m.utilisateur_nom ? `${m.utilisateur_nom.first_name} ${m.utilisateur_nom.last_name}`.trim() : "—"
+        return {
+          date: `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`,
+          produit: resolveProductName(m, PDVs),
+          type: formatMvtType(m.movement_type),
+          quantite: `${m.movement_type === "OUT" || m.movement_type === "SCRAP" ? "-" : "+"}${m.quantity}`,
+          reference: m.referrence || m.reference || "—",
+          raison: m.reason || "—",
+          auteur: author
+        }
+      })
+      const now = new Date()
+      const filename = `mouvement_stock_${String(now.getDate()).padStart(2,'0')}${String(now.getMonth()+1).padStart(2,'0')}${now.getFullYear()}.csv`
+      exportToCSV(dataToExport, filename, headers, ["date", "produit", "type", "quantite", "reference", "raison", "auteur"], ';')
+    } catch {
+      toast({ variant: "destructive", title: "Erreur d'exportation", description: "Erreur lors de l'exportation CSV." })
+    }
+  }
 
   // ── Pagination Historique ─────────────────────────────────────────────────
   const historyTotalPages = useMemo(
@@ -445,11 +444,6 @@ export default function Stock() {
   const goToHistoryPage = useCallback((page: number) => {
     setHistoryPage(Math.max(1, Math.min(page, historyTotalPages)))
   }, [historyTotalPages])
-
-  // Reset page historique quand filtre ou données changent
-  useEffect(() => {
-    setHistoryPage(1)
-  }, [filteredMovements.length])
 
   const getHistoryVisiblePages = () => {
     if (historyTotalPages <= 5) return Array.from({ length: historyTotalPages }, (_, i) => i + 1)
@@ -674,7 +668,7 @@ export default function Stock() {
                       <div className="relative flex-1 w-full max-w-md">
                         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input placeholder="Rechercher dans l'historique..." className="pl-10 bg-muted/30 border-muted"
-                          value={mouvementSearchTerm} onChange={(e) => setMouvementSearchTerm(e.target.value)} />
+                          value={mouvementSearchTerm} onChange={(e) => { setMouvementSearchTerm(e.target.value); setHistoryPage(1) }} />
                       </div>
                       <Select onValueChange={(value: string) => fetchStockMouvements(value)}>
                         <SelectTrigger className="w-full md:w-[200px] bg-muted/30 border-muted">
@@ -902,7 +896,7 @@ export default function Stock() {
               <div className="relative mb-4 max-w-sm">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input placeholder="Rechercher un produit..." value={alertSearchTerm}
-                  onChange={(e) => setAlertSearchTerm(e.target.value)} className="pl-10" />
+                  onChange={(e) => { setAlertSearchTerm(e.target.value); setCurrentPage(1) }} className="pl-10" />
               </div>
               <div className="rounded-md border">
                 <Table>

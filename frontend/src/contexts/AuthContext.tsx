@@ -24,24 +24,19 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-    const [user, setUser] = useState<User | null>(null);
+    const [user, setUser] = useState<User | null>(() => {
+        const storedUser = localStorage.getItem('user');
+        if (!storedUser) return null;
+        try {
+            return JSON.parse(storedUser) as User;
+        } catch (error) {
+            console.error("Erreur lors de la restauration de la session:", error);
+            localStorage.removeItem('user');
+            return null;
+        }
+    });
     const [isLoading, setIsLoading] = useState(false);
     const {toast} = useToast();
-
-    // Vérifier la session au chargement
-    useEffect(() => {
-        const storedUser = localStorage.getItem('user');
-        if (storedUser) {
-            try {
-                const parsedUser = JSON.parse(storedUser);
-                setUser(parsedUser);
-                console.log("Session restaurée:", parsedUser);
-            } catch (error) {
-                console.error("Erreur lors de la restauration de la session:", error);
-                localStorage.removeItem('user');
-            }
-        }
-    }, []);
 
     const login = async (loginData: LoginData): Promise<boolean> => {
         setIsLoading(true);

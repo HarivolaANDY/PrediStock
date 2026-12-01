@@ -147,10 +147,12 @@ export default function Forecasting(): React.JSX.Element {
     [predictions]
   )
 
+  const activeModel = selectedModel || modelesDisponibles[0] || ""
+
   const predictionsFiltrees = useMemo(() => {
     let filtered = predictions
-    if (selectedModel)
-      filtered = filtered.filter(p => p.modele_utilise === selectedModel)
+    if (activeModel)
+      filtered = filtered.filter(p => p.modele_utilise === activeModel)
     const days = parseInt(selectedPeriod)
     const limit = new Date()
     limit.setDate(limit.getDate() + days)
@@ -161,13 +163,7 @@ export default function Forecasting(): React.JSX.Element {
       import_qty: p.import_qty,
       export_qty: p.export_qty,
     }))
-  }, [predictions, selectedModel, selectedPeriod])
-
-  useEffect(() => {
-    if (modelesDisponibles.length > 0 && !selectedModel) {
-      setSelectedModel(modelesDisponibles[0])
-    }
-  }, [modelesDisponibles, selectedModel])
+  }, [predictions, activeModel, selectedPeriod])
 
   return (
     <div className="space-y-6">
@@ -246,7 +242,7 @@ export default function Forecasting(): React.JSX.Element {
               </CardDescription>
             </div>
             <div className="flex items-center gap-4">
-              <Select value={selectedModel} onValueChange={setSelectedModel}>
+              <Select value={activeModel} onValueChange={setSelectedModel}>
                 <SelectTrigger className="w-40">
                   <SelectValue placeholder="Modèle" />
                 </SelectTrigger>
