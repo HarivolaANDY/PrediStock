@@ -64,8 +64,8 @@ export default function AIModels() {
   const [performance, setPerformance] = useState<ModelPerformance | null>(null)
   const [ showSettings, setShowSettings ] = useState(false)
 
-  const fetchData = async () => {
-    setLoading(true)
+  const fetchData = async (showLoader = true) => {
+    if (showLoader) setLoading(true)
     try {
       const modelsRes = await api.get('/forecasting/modeles/')
       const items = modelsRes.data?.data ?? modelsRes.data?.results ?? modelsRes.data ?? []
@@ -82,7 +82,24 @@ export default function AIModels() {
 
   // Charger les données au chargement
   useEffect(() => {
-    fetchData()
+    let active = true
+    Promise.all([
+      api.get('/forecasting/modeles/'),
+      api.get('/forecasting/modeles/performance/'),
+    ])
+      .then(([modelsRes, perfRes]) => {
+        if (!active) return
+        const items = modelsRes.data?.data ?? modelsRes.data?.results ?? modelsRes.data ?? []
+        setModels(Array.isArray(items) ? items : [])
+        setPerformance(perfRes.data)
+      })
+      .catch((error) => {
+        console.error("Erreur lors du chargement des données:", error)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => { active = false }
   }, [])
 
   // Mettre à jour la configuration du modèle

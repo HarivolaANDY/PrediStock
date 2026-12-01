@@ -476,7 +476,7 @@ class PDFGeneratorViewSet(viewsets.ViewSet):
             status_code=202 # ACCEPTED
         )
 
-    @action(detail=False, methods=['post'], url_path='process-pdf')
+    @action(detail=False, methods=['post'], url_path='process-pdf', url_name='process-pdf')
     def process_pdf_view(self, request):
         file          = request.FILES.get('pdf_file')
         historique_id = request.data.get('historique_id')

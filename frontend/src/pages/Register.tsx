@@ -46,7 +46,7 @@ export default function Register() {
       })
 
       // Redirection vers la page de connexion après la création réussie du compte
-      // Remarque : La notification de succès est gérée par handleHttpErrors dans api.ts
+      // Remarque : La notification de succès est gérée par handleHttpErrors dans api.ts
       navigate("/login")
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : "Erreur lors de l'inscription."

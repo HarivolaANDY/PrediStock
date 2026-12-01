@@ -67,7 +67,11 @@ export default function Suppliers() {
   }, [getAllSuppliers])
 
   useEffect(() => {
-    loadSuppliers()
+    let active = true
+    Promise.resolve().then(() => {
+      if (active) loadSuppliers()
+    })
+    return () => { active = false }
   }, [loadSuppliers])
 
   if (isLoading) return (

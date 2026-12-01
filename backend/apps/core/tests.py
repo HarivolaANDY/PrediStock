@@ -107,8 +107,13 @@ class PDFHistoriqueModelTests(TestCase):
         self.assertEqual(str(pdf), "Mon Rapport")
 
     def test_ordering_by_created_at_desc(self):
-        PDFHistorique.objects.create(titre="Premier", utilisateur=self.user)
-        PDFHistorique.objects.create(titre="Deuxième", utilisateur=self.user)
+        from datetime import timedelta
+        from django.utils import timezone
+        t0 = timezone.now()
+        p1 = PDFHistorique.objects.create(titre="Premier", utilisateur=self.user)
+        p2 = PDFHistorique.objects.create(titre="Deuxième", utilisateur=self.user)
+        PDFHistorique.objects.filter(pk=p1.pk).update(created_at=t0 - timedelta(seconds=10))
+        PDFHistorique.objects.filter(pk=p2.pk).update(created_at=t0)
         pdfs = list(PDFHistorique.objects.all())
         self.assertEqual(pdfs[0].titre, "Deuxième")
 
@@ -316,7 +321,7 @@ class ProcessPdfAsyncTests(TestCase):
         cat     = Category.objects.create(name="Cat PDF")
         product = Product.objects.create(name="Riz PDF", sku="SKU-RIZ", current_stock=100)
         self.dv = ProduitDv.objects.create(
-            product=product, designation="Riz 1kg", quantite=1, nombre=50
+            product=product, designation="Riz 1kg", nombre=50
         )
         self.histo = HistoriqueInventaire.objects.create(
             utilisateur=self.user, description="Test PDF"
@@ -332,7 +337,7 @@ class ProcessPdfAsyncTests(TestCase):
         from apps.core.utils import process_pdf_async
 
         mock_ocr.return_value = [{
-            'produit_mere': 'Riz PDF',
+            'produit_mere': 'Riz 1kg',
             'designation':  'Riz 1kg',
             'qte_physique': 45,
         }]

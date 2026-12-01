@@ -55,35 +55,37 @@ export function RoleManagementForm({ open, onClose, role, mode, onSuccess }: Rol
     ai_datamodels: [],
   });
 
-  // Synchroniser formData lorsque le prop role change
-  useEffect(() => {
-    if (role && mode === "edit") {
-      const parseIfString = (value: unknown): string[] => {
-        if (typeof value === 'string') {
-          try {
-            const parsed = JSON.parse(value);
-            return Array.isArray(parsed) ? parsed : [];
-          } catch (e) {
-            console.error('Error parsing permission:', e);
-            return [];
-          }
-        }
-        return Array.isArray(value) ? (value as string[]) : [];
-      };
+  const [prevRoleKey, setPrevRoleKey] = useState<string>("");
 
-      setFormData({
-        id: role.id,
-        name: role.name || "",
-        description: role.description || "",
-        prioritylevel: role.prioritylevel || 1,
-        is_active: role.is_active ?? true,
-        dashboard_analytics: parseIfString(role.dashboard_analytics),
-        inventory_management: parseIfString(role.inventory_management),
-        user_management: parseIfString(role.user_management),
-        ai_datamodels: parseIfString(role.ai_datamodels),
-      });
-    }
-  }, [role, mode]);
+  // Synchroniser formData lorsque le prop role change
+  const currentRoleKey = role && mode === "edit" ? `${role.id}:${role.name}` : "";
+  if (currentRoleKey && currentRoleKey !== prevRoleKey && role) {
+    setPrevRoleKey(currentRoleKey);
+    const parseIfString = (value: unknown): string[] => {
+      if (typeof value === 'string') {
+        try {
+          const parsed = JSON.parse(value);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          console.error('Error parsing permission:', e);
+          return [];
+        }
+      }
+      return Array.isArray(value) ? (value as string[]) : [];
+    };
+
+    setFormData({
+      id: role.id,
+      name: role.name || "",
+      description: role.description || "",
+      prioritylevel: role.prioritylevel || 1,
+      is_active: role.is_active ?? true,
+      dashboard_analytics: parseIfString(role.dashboard_analytics),
+      inventory_management: parseIfString(role.inventory_management),
+      user_management: parseIfString(role.user_management),
+      ai_datamodels: parseIfString(role.ai_datamodels),
+    });
+  }
 
   const availablePermissions: { category: string; key: PermissionCategoryKey; permissions: { id: string; label: string; description: string }[] }[] = [
     {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import API from '../services/axios';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,7 +17,6 @@ interface ActivityItem {
 
 const ActivityMonitor = () => {
   const [activite, setActivite] = useState<ActivityItem[]>([]);
-  const [filteredActivite, setFilteredActivite] = useState<ActivityItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -32,7 +31,6 @@ const ActivityMonitor = () => {
             ? response.data.data.reverse()
             : [];
         setActivite(apiData);
-        setFilteredActivite(apiData);
         setLoading(false);
       } catch (err) {
         setError('Erreur lors du chargement des activités');
@@ -46,7 +44,6 @@ const ActivityMonitor = () => {
           { id: 5, action: "Modification paramètres", details: "Configuration email mise à jour", date: new Date(Date.now() - 14400000).toISOString() },
         ];
         setActivite(mockData);
-        setFilteredActivite(mockData);
       } finally {
         setLoading(false);
       }
@@ -55,13 +52,13 @@ const ActivityMonitor = () => {
     fetchActivite();
   }, []);
 
-  useEffect(() => {
-    const filtered = activite.filter(
+  const filteredActivite = useMemo(() => {
+    const term = searchTerm.toLowerCase();
+    return activite.filter(
       (item) =>
-        item.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.details.toLowerCase().includes(searchTerm.toLowerCase())
+        item.action.toLowerCase().includes(term) ||
+        item.details.toLowerCase().includes(term)
     );
-    setFilteredActivite(filtered);
   }, [searchTerm, activite]);
 
   const getActivityIcon = (action: string) => {
@@ -131,7 +128,7 @@ const ActivityMonitor = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground font-medium">Total Activités</p>
-                  <p className="text-3xl font-bold mt-2 bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                  <p className="text-3xl font-bold mt-2 text-primary">
                     {activite.length}
                   </p>
                 </div>
@@ -147,7 +144,7 @@ const ActivityMonitor = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground font-medium">Aujourd'hui</p>
-                  <p className="text-3xl font-bold mt-2 bg-gradient-to-r from-accent to-primary bg-clip-text text-transparent">
+                  <p className="text-3xl font-bold mt-2 text-foreground">
                     {filteredActivite.filter(a => {
                       const today = new Date().setHours(0, 0, 0, 0);
                       const actDate = new Date(a.date).setHours(0, 0, 0, 0);
@@ -167,7 +164,7 @@ const ActivityMonitor = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground font-medium">Acteurs Uniques</p>
-                  <p className="text-3xl font-bold mt-2 bg-gradient-to-r from-secondary to-accent bg-clip-text text-transparent">
+                  <p className="text-3xl font-bold mt-2 text-primary">
                     {new Set(activite.map(a => a.action)).size}
                   </p>
                 </div>

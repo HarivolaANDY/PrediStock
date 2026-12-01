@@ -163,11 +163,6 @@ export default function Reports() {
   const [reportToDelete, setReportToDelete] = useState<Report | null>(null)
   const [stats, setStats] = useState<ProductStats | null>(null)
 
-  useEffect(() => {
-    fetchReports()
-    fetchStats()
-  }, [])
-
   const fetchStats = async () => {
     try {
       const res = await API.get("catalogue/products/stats/")
@@ -177,6 +172,40 @@ export default function Reports() {
       console.error("Erreur lors du chargement des stats:", err)
     }
   }
+
+  const fetchReports = async () => {
+    try {
+      const res = await API.get("core/generated-reports/")
+      // Prise en charge du format StandardResponse { data: [...] } ou raw DRF [...]
+      const data = res.data?.data || res.data
+      if (Array.isArray(data)) {
+        setReportsList(data)
+      }
+    } catch (err) {
+      console.error("Erreur lors du chargement des rapports:", err)
+    }
+  }
+
+  useEffect(() => {
+    let active = true
+    Promise.all([
+      API.get("core/generated-reports/"),
+      API.get("catalogue/products/stats/"),
+    ])
+      .then(([reportsRes, statsRes]) => {
+        if (!active) return
+        const reportsData = reportsRes.data?.data || reportsRes.data
+        if (Array.isArray(reportsData)) {
+          setReportsList(reportsData)
+        }
+        const statsData = statsRes.data?.data || statsRes.data
+        setStats(statsData)
+      })
+      .catch((err) => {
+        console.error("Erreur lors du chargement initial des rapports:", err)
+      })
+    return () => { active = false }
+  }, [])
 
   const reportsTotalSize = reportsList.reduce((acc: number, report: Report) => {
     if (!report.size) return acc
@@ -196,20 +225,6 @@ export default function Reports() {
     if (kb >= 1024) return `${(kb / 1024).toFixed(2)} MB`
     return `${kb.toFixed(2)} KB`
   }
-
-  const fetchReports = async () => {
-    try {
-      const res = await API.get("core/generated-reports/")
-      // Prise en charge du format StandardResponse { data: [...] } ou raw DRF [...]
-      const data = res.data?.data || res.data
-      if (Array.isArray(data)) {
-        setReportsList(data)
-      }
-    } catch (err) {
-      console.error("Erreur lors du chargement des rapports:", err)
-    }
-  }
-
 
   const Telecharger_pdf = async(details: { titre: string; table?: string; [key: string]: unknown }, format: 'pdf' | 'csv' | 'excel' = 'pdf') =>{
     try {

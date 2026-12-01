@@ -1,5 +1,6 @@
-import { Bell, ChevronDown } from "lucide-react"
+import { Bell, ChevronDown, Moon, Sun } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useSettings } from "@/hooks/useSettings"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
 import {
@@ -55,11 +56,15 @@ const ROUTE_LABELS: Record<string, { section?: string; title: string }> = {
 
 export function Header() {
   const { user, logout } = useAuth()
+  const { settings, updateSettings } = useSettings()
   const location = useLocation()
   const navigate = useNavigate()
 
-  const [avatarUrl, setAvatarUrl] = useState("")
   const [unreadCount, setUnreadCount] = useState(0)
+
+  const avatarUrl = user?.avatar
+    ? (user.avatar.startsWith("http") ? user.avatar : `${API_ORIGIN}${user.avatar}`)
+    : ""
 
   // Résolution du libellé de route et section pour le fil d'Ariane
   const currentPath = location.pathname
@@ -88,15 +93,6 @@ export function Header() {
   const displayRole = typeof user?.role === "string"
     ? user.role
     : (user?.role?.name || "Opérateur")
-
-  useEffect(() => {
-    if (user?.avatar) {
-      const url = user.avatar.startsWith("http") ? user.avatar : `${API_ORIGIN}${user.avatar}`
-      setAvatarUrl(url)
-    } else {
-      setAvatarUrl("")
-    }
-  }, [user])
 
   useEffect(() => {
     document.title = `Predistock - ${routeInfo.title}`
@@ -169,9 +165,26 @@ export function Header() {
         {/* Espace central flexible */}
         <div className="flex-1" />
 
-        {/* Actions de droite (Notifications + Carte Utilisateur) */}
+        {/* Actions de droite (Thème + Notifications + Carte Utilisateur) */}
         <div className="flex items-center gap-2 sm:gap-3">
           <TooltipProvider delayDuration={200}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 text-muted-foreground hover:text-foreground"
+                  onClick={() => updateSettings({ darkMode: !settings.darkMode })}
+                  aria-label={settings.darkMode ? "Passer en mode clair" : "Passer en mode sombre"}
+                >
+                  {settings.darkMode ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                <p>{settings.darkMode ? "Passer en mode clair (doux)" : "Passer en mode sombre (Dark Premium)"}</p>
+              </TooltipContent>
+            </Tooltip>
+
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button

@@ -54,8 +54,11 @@ export function SupplierForm({ supplier, onSubmit, onCancel }: SupplierFormProps
       .catch(err => console.error('Erreur chargement produits:', err))
   }, [])
 
+  const [prevSupplier, setPrevSupplier] = useState(supplier)
+
   // ── Pré-remplir en mode édition ────────────────────────────────────────────
-  useEffect(() => {
+  if (supplier !== prevSupplier) {
+    setPrevSupplier(supplier)
     if (supplier) {
       setFormData({
         name: supplier.name ?? "",
@@ -67,12 +70,11 @@ export function SupplierForm({ supplier, onSubmit, onCancel }: SupplierFormProps
         maxOrderQuantity: supplier.max_order_quantity ?? 1000,
         isActive: Boolean(supplier.is_active),
       })
-      // Pré-sélectionner les produits déjà associés
       if (supplier.products && supplier.products.length > 0) {
         setSelectedProducts(supplier.products as ProductOption[])
       }
     }
-  }, [supplier])
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

@@ -24,13 +24,15 @@ export function CategoryForm({ onClose, onSubmit, initialData }: TypeFormProps) 
   const [showConfirmationModal, setShowConfirmationModal] = useState(false)
   const [loading, setLoading] = useState(false)
 
-  const [formData, setFormData] = useState<Type>({
-    id: "",
-    name: "",
-    description: "",
-  })
+  const [formData, setFormData] = useState<Type>(() => ({
+    id: initialData?.id || "",
+    name: initialData?.name || "",
+    description: initialData?.description || "",
+  }))
+  const [prevInitialData, setPrevInitialData] = useState(initialData)
 
-  useEffect(() => {
+  if (initialData !== prevInitialData) {
+    setPrevInitialData(initialData)
     if (initialData) {
       setFormData({
         id: initialData.id || "",
@@ -38,7 +40,7 @@ export function CategoryForm({ onClose, onSubmit, initialData }: TypeFormProps) 
         description: initialData.description || "",
       })
     }
-  }, [initialData])
+  }
 
   const handleInputChange = (field: keyof Type, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }))

@@ -80,14 +80,13 @@ const filtered = useMemo(() => {
       .sort((a, b) => (a.date < b.date ? 1 : -1))
   }, [interactions, filtered])
 
-  useEffect(() => {
-    if (!newInteraction.supplierId || !suppliers.some((s) => s.id === newInteraction.supplierId)) {
-      setNewInteraction((ni) => ({ ...ni, supplierId: suppliers[0]?.id ?? "" }))
-    }
-  }, [suppliers, newInteraction.supplierId])
+  const selectedSupplierId =
+    newInteraction.supplierId && suppliers.some((s) => s.id === newInteraction.supplierId)
+      ? newInteraction.supplierId
+      : (suppliers[0]?.id ?? "")
 
   const addInteraction = () => {
-    if (!newInteraction.supplierId || !newInteraction.note.trim()) {
+    if (!selectedSupplierId || !newInteraction.note.trim()) {
       toast({
         variant: "destructive",
         title: "Informations manquantes",
@@ -98,7 +97,7 @@ const filtered = useMemo(() => {
 
     const newInteractionItem = {
       id: `${Date.now()}`,
-      supplierId: newInteraction.supplierId,
+      supplierId: selectedSupplierId,
       type: newInteraction.type,
       date: new Date().toISOString().split("T")[0],
       note: newInteraction.note.trim(),
@@ -200,7 +199,7 @@ const filtered = useMemo(() => {
             <div className="space-y-2">
               <Label>Supplier</Label>
               <Select
-                value={newInteraction.supplierId}
+                value={selectedSupplierId}
                 onValueChange={(v) => setNewInteraction((ni) => ({ ...ni, supplierId: v }))}
               >
                 <SelectTrigger>

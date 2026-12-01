@@ -38,7 +38,6 @@ export default function Alerts() {
   
 
   useEffect(() => {
-    setLoading(true)
     fetchAlerts()
       .then(data => {
         setAlerts(data)

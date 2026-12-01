@@ -69,7 +69,7 @@ class CategoryListSerializer(serializers.ModelSerializer):
 
 
 class SupplierSerializer(serializers.ModelSerializer):
-    name = serializers.CharField(default="")
+    name = serializers.CharField(max_length=200)
     email = serializers.CharField(default="")
     phone = serializers.CharField(default="")
     min_order_quantity = serializers.IntegerField(default=0)

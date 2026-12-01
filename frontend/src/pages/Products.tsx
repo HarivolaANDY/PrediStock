@@ -307,27 +307,6 @@ export default function Products() {
     } catch (e) { console.error('Erreur inventaire:', e) }
   }, [])
 
-  const Redresser_Inventaire = async (id_histo: number) => {
-    try {
-      await API.post("stock/inventaire/redresser/", { historique: id_histo })
-      toast({ title: "Succès", description: "Inventaire redressé avec succès." })
-      getListeHisto(id_histo)
-    } catch (e) {
-      toast({ title: "Erreur", description: "Échec du redressement.", variant: "destructive" })
-    }
-  }
-
-  const Supprimer_Inventaire = async (id_histo: number) => {
-    if (!window.confirm("Voulez-vous vraiment supprimer cet inventaire ?")) return;
-    try {
-      await API.delete(`stock/historique-inventaire/${id_histo}/`)
-      toast({ title: "Succès", description: "Inventaire supprimé." })
-      getListeHisto()
-    } catch (e) {
-      toast({ title: "Erreur", description: "Échec de la suppression.", variant: "destructive" })
-    }
-  }
-
   const getListeHisto = useCallback(async (selectId?: number) => {
     try {
       const response = await API.get('stock/historique-inventaire/')
@@ -351,6 +330,27 @@ export default function Products() {
       }
     } catch (e) { console.error('Erreur historique:', e) }
   }, [getInventaire])
+
+  const Redresser_Inventaire = async (id_histo: number) => {
+    try {
+      await API.post("stock/inventaire/redresser/", { historique: id_histo })
+      toast({ title: "Succès", description: "Inventaire redressé avec succès." })
+      getListeHisto(id_histo)
+    } catch (e) {
+      toast({ title: "Erreur", description: "Échec du redressement.", variant: "destructive" })
+    }
+  }
+
+  const Supprimer_Inventaire = async (id_histo: number) => {
+    if (!window.confirm("Voulez-vous vraiment supprimer cet inventaire ?")) return;
+    try {
+      await API.delete(`stock/historique-inventaire/${id_histo}/`)
+      toast({ title: "Succès", description: "Inventaire supprimé." })
+      getListeHisto()
+    } catch (e) {
+      toast({ title: "Erreur", description: "Échec de la suppression.", variant: "destructive" })
+    }
+  }
 
   const Telecharger_pdf = async (historiqueId?: number, description?: string) => {
     if (!historiqueId) return
