@@ -40,6 +40,7 @@ pip-delete-this-directory.txt
 
 # Testing & Coverage
 .pytest_cache/
+.ruff_cache/
 .coverage
 .cache
 htmlcov/
