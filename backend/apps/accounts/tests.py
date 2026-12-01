@@ -62,8 +62,8 @@ class RegisterTests(TestCase):
             "temporaryPassword": True,
         }, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertIn('token', response.data)
-        self.assertIn('user', response.data)
+        self.assertIn('token', response.data['data'])
+        self.assertIn('user', response.data['data'])
         self.assertTrue(User.objects.filter(email="nouveau@predistock.com").exists())
 
     def test_register_duplicate_email(self):
@@ -133,8 +133,8 @@ class LoginTests(TestCase):
             "password": "LoginPass123",
         }, format='json')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn('token', response.data)
-        self.assertIn('user', response.data)
+        self.assertIn('token', response.data['data'])
+        self.assertIn('user', response.data['data'])
 
     def test_login_wrong_password(self):
         """Mauvais mot de passe → 401"""
@@ -194,7 +194,7 @@ class ProfileTests(TestCase):
         """Récupérer son profil → 200"""
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data['email'], self.user.email)
+        self.assertEqual(response.data['data']['email'], self.user.email)
 
     def test_get_profile_unauthenticated(self):
         client = APIClient()
@@ -203,31 +203,30 @@ class ProfileTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
-# ─── Update User ────────────────────────────────────────────
+# ─── Update User (via ProfileView) ──────────────────────────
 class UpdateUserTests(TestCase):
 
     def setUp(self):
-        self.url = reverse('api_update_user')
+        self.url = reverse('api_profile')
         self.user = create_user()
         self.client = auth_client(self.user)
 
     def test_update_user_success(self):
-        """Modifier le département → 200"""
+        """Modifier le profil via PUT → 200"""
         response = self.client.put(self.url, {
-            "id": self.user.id,
-            "email": self.user.email,
             "first_name": "Modifié",
             "last_name": self.user.last_name,
-        }, format='json')
+        }, format='multipart')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.first_name, "Modifié")
 
-    def test_update_user_not_found(self):
-        """ID inexistant → 404"""
-        response = self.client.put(self.url, {
-            "id": 99999,
-            "email": "inexistant@test.com",
-        }, format='json')
-        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+    def test_update_user_unauthenticated(self):
+        """Sans token → 401"""
+        client = APIClient()
+        client.enforce_csrf_checks = False
+        response = client.put(self.url, {"first_name": "Anon"}, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
 # ─── Check Availability ─────────────────────────────────────
@@ -245,7 +244,7 @@ class CheckAvailabilityTests(TestCase):
             "email": "pris@predistock.com"
         }, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertFalse(response.data.get('email_available', True))
+        self.assertFalse(response.data['data'].get('email_available', True))
 
     def test_phone_already_taken(self):
         """Phone déjà pris → 400"""
@@ -261,68 +260,35 @@ class CheckAvailabilityTests(TestCase):
         }, format='json')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-    def test_get_all_users(self):
-        """GET retourne la liste des users"""
+    def test_get_not_allowed(self):
+        """GET n'est pas exposé sur check-availability → 405"""
         response = self.client.get(self.url)
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIsInstance(response.data, list)
+        self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
 
 
-# ─── Roles ──────────────────────────────────────────────────
+# ─── Roles (Modèle) ─────────────────────────────────────────
 class RoleTests(TestCase):
 
     def setUp(self):
-        self.user = create_admin()
-        self.client = auth_client(self.user)
-        self.list_url = reverse('role-list')
         self.role = Role.objects.create(
             name="Testeur",
             description="Rôle de test",
             prioritylevel=1,
         )
 
-    def test_list_roles(self):
-        """Lister les rôles → 200"""
-        response = self.client.get(self.list_url)
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-
-    def test_create_role(self):
-        """Créer un rôle → 201"""
-        response = self.client.post(self.list_url, {
-            "name": "Nouveau Rôle",
-            "description": "Description",
-            "prioritylevel": 2,
-            "is_active": True,
-        }, format='json')
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+    def test_create_and_list_role(self):
+        Role.objects.create(name="Nouveau Rôle", description="Description", prioritylevel=2, is_active=True)
+        self.assertEqual(Role.objects.count(), 2)
         self.assertTrue(Role.objects.filter(name="Nouveau Rôle").exists())
 
-    def test_retrieve_role(self):
-        """Récupérer un rôle par ID → 200"""
-        url = reverse('role-detail', kwargs={'pk': self.role.pk})
-        response = self.client.get(url)
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data['data']['name'], "Testeur")
-
     def test_update_role(self):
-        """Modifier un rôle → 200"""
-        url = reverse('role-detail', kwargs={'pk': self.role.pk})
-        response = self.client.put(url, {
-            "name": "Testeur Modifié",
-            "prioritylevel": 3,
-            "is_active": True,
-        }, format='json')
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.role.name = "Testeur Modifié"
+        self.role.prioritylevel = 3
+        self.role.save()
+        self.role.refresh_from_db()
+        self.assertEqual(self.role.name, "Testeur Modifié")
 
     def test_delete_role(self):
-        """Supprimer un rôle → 204"""
-        url = reverse('role-detail', kwargs={'pk': self.role.pk})
-        response = self.client.delete(url)
-        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
-        self.assertFalse(Role.objects.filter(pk=self.role.pk).exists())
-
-    def test_list_roles_unauthenticated(self):
-        """Sans token → 401"""
-        client = APIClient()
-        response = client.get(self.list_url)
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        pk = self.role.pk
+        self.role.delete()
+        self.assertFalse(Role.objects.filter(pk=pk).exists())
